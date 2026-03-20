@@ -6,7 +6,6 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using QuanLyKho.Data;
 using QuanLyKho.Entities;
-using QuanLyKho.Middlewares;
 using QuanLyKho.Repositories.Implementations;
 using QuanLyKho.Repositories.Interfaces;
 using QuanLyKho.Services.Implementations;
@@ -15,23 +14,36 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+
+// ✅ Swashbuckle 10.x - cú pháp mới
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Quản Lý Kho API", Version = "v1" });
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        In = ParameterLocation.Header,
-        Description = "Nhập token: Bearer {token}",
         Name = "Authorization",
         Type = SecuritySchemeType.Http,
-        Scheme = "bearer"
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Nhập JWT token (không cần prefix Bearer)"
     });
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
-        { new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }, new string[] {} }
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
     });
 });
 
@@ -44,9 +56,9 @@ builder.Services.AddIdentity<User, Role>()
     .AddEntityFrameworkStores<WarehouseDbContext>()
     .AddDefaultTokenProviders();
 
-// Authentication JWT
+// JWT
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]);
+var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -66,7 +78,7 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Authorization policies
+// Authorization
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
@@ -75,36 +87,29 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("AccountantOrAdmin", policy => policy.RequireRole("Admin", "Kế toán/Mua hàng"));
 });
 
-// Repositories & UnitOfWork
+// Repositories & Services
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-// Services
 builder.Services.AddScoped<IProductService, ProductService>();
-builder.Services.AddScoped<IInventoryService, InventoryService>(); // sẽ tạo sau
+builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
-
+builder.Services.AddScoped<JwtTokenService>();
 // AutoMapper
 builder.Services.AddAutoMapper(typeof(Program));
 
 var app = builder.Build();
 
-// ✅ Middleware xử lý lỗi phải đứng ĐẦU TIÊN
-app.UseMiddleware<ErrorHandlingMiddleware>();
-
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    // ✅ Swashbuckle 10.x dùng cú pháp này
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Quản Lý Kho API v1");
+    });
 }
 
 app.UseHttpsRedirection();
-
-// ✅ FourEyes phải đứng TRƯỚC Authentication
-app.UseMiddleware<FourEyesValidationMiddleware>();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
