@@ -55,5 +55,6 @@ namespace QuanLyKho.Entities
         public virtual ICollection<Batch> Batches { get; set; } = new List<Batch>();
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
         public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
+        public virtual ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
     }
 }

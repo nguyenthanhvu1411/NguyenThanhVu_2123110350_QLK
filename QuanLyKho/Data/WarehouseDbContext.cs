@@ -20,7 +20,9 @@ namespace QuanLyKho.Data
         public DbSet<StockMovement> StockMovements { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<Customer> Customers { get; set; }
-
+        public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<LoginLog> LoginLogs => Set<LoginLog>();
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

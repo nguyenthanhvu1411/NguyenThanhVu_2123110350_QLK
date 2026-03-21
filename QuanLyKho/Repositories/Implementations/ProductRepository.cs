@@ -16,5 +16,11 @@ namespace QuanLyKho.Repositories.Implementations
                 query = query.Where(p => p.Id != excludeId.Value);
             return !await query.AnyAsync();
         }
+        public async Task<IEnumerable<Product>> GetAllWithImagesAsync()
+        {
+            return await _dbSet.Include(p => p.ProductImages).ToListAsync();
+        }
     }
+
+
 }

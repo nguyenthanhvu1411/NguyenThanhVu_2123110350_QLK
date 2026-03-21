@@ -8,7 +8,11 @@ public class UnitOfWork : IUnitOfWork
     public IProductRepository Products { get; }
     public IInventoryRepository Inventories { get; }
     public IOrderRepository Orders { get; }
-
+    public ICategoryRepository Categories { get; }
+    public ICustomerRepository Customers { get; }
+    public ILocationRepository Locations { get; }
+    private IProductImageRepository _productImageRepository;
+    public IProductImageRepository ProductImages => _productImageRepository ??= new ProductImageRepository(_context);
     public UnitOfWork(WarehouseDbContext context)
     {
         _context = context;

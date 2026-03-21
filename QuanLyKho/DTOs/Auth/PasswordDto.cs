@@ -1,13 +1,19 @@
 ﻿namespace QuanLyKho.DTOs.Auth
 {
-    public class ChangePasswordDto
+    public class ResetPasswordDto
     {
-        public string CurrentPassword { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Token { get; set; } = string.Empty;
         public string NewPassword { get; set; } = string.Empty;
     }
 
-    public class ResetPasswordDto
+    public class ResetPasswordAdminDto
     {
+        public string NewPassword { get; set; } = string.Empty;
+    }
+    public class ChangePasswordDto
+    {
+        public string CurrentPassword { get; set; } = string.Empty;
         public string NewPassword { get; set; } = string.Empty;
     }
 }

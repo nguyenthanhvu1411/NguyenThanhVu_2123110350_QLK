@@ -2,6 +2,7 @@
 using QuanLyKho.DTOs.Inventory;
 using QuanLyKho.DTOs.Order;
 using QuanLyKho.DTOs.Product;
+using QuanLyKho.DTOs.ProductImage;
 using QuanLyKho.Entities;
 
 namespace QuanLyKho.Helpers
@@ -21,6 +22,9 @@ namespace QuanLyKho.Helpers
                 .ForMember(dest => dest.BatchNumber, opt => opt.MapFrom(src => src.Batch != null ? src.Batch.BatchNumber : null));
 
             CreateMap<Order, OrderDto>();
+            CreateMap<ProductImage, ProductImageDto>();
+            CreateMap<CreateProductImageDto, ProductImage>();
+            CreateMap<UpdateProductImageDto, ProductImage>();
         }
     }
 }

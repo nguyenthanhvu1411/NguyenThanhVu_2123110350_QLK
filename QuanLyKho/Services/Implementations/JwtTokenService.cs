@@ -2,6 +2,7 @@
 using QuanLyKho.Entities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace QuanLyKho.Services.Implementations
@@ -15,7 +16,8 @@ namespace QuanLyKho.Services.Implementations
             _configuration = configuration;
         }
 
-        public string GenerateToken(User user, IList<string> roles)
+        // Tạo Access Token
+        public string GenerateAccessToken(User user, IList<string> roles)
         {
             var jwtSettings = _configuration.GetSection("Jwt");
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]!));
@@ -39,11 +41,47 @@ namespace QuanLyKho.Services.Implementations
                 issuer: jwtSettings["Issuer"],
                 audience: jwtSettings["Audience"],
                 claims: claims,
-                expires: DateTime.UtcNow.AddHours(8),
+                expires: DateTime.UtcNow.AddHours(1), // Access token hết hạn sau 1 giờ
                 signingCredentials: creds
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        // Tạo Refresh Token (dạng chuỗi ngẫu nhiên)
+        public string GenerateRefreshToken()
+        {
+            var randomNumber = new byte[64];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(randomNumber);
+            return Convert.ToBase64String(randomNumber);
+        }
+
+        // Lấy thông tin từ Access Token cũ (đã hết hạn) để tạo mới
+        public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
+        {
+            var jwtSettings = _configuration.GetSection("Jwt");
+            var tokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = false, // Không kiểm tra thời hạn vì token đã hết hạn
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = jwtSettings["Issuer"],
+                ValidAudience = jwtSettings["Audience"],
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]!))
+            };
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            try
+            {
+                var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out _);
+                return principal;
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }
